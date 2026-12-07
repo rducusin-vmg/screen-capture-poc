@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   log-feature:
+    # Run only when the PR is actually merged (ignore PRs closed without merging)
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
@@ -22,11 +23,19 @@ jobs:
       - name: Extract added and modified files
         id: diff
         run: |
-          BASE_SHA="${{ github.event.pull_request.base.sha }}"
-          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          # Exclude noisy lockfiles and generated build folders
+          EXCLUDES=(
+            ':!package-lock.json'
+            ':!yarn.lock'
+            ':!pnpm-lock.yaml'
+            ':!*.snap'
+            ':!dist/*'
+            ':!build/*'
+          )
 
-          ADDED=$(git diff --name-only --diff-filter=A "$BASE_SHA" "$HEAD_SHA")
-          MODIFIED=$(git diff --name-only --diff-filter=M "$BASE_SHA" "$HEAD_SHA")
+          # Compare target branch before merge (HEAD^1) vs final merged commit (HEAD)
+          ADDED=$(git diff --name-only --diff-filter=A HEAD^1 HEAD -- . "${EXCLUDES[@]}")
+          MODIFIED=$(git diff --name-only --diff-filter=M HEAD^1 HEAD -- . "${EXCLUDES[@]}")
 
           {
             echo "added<<EOF"
