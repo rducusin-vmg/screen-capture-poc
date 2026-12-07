@@ -2,7 +2,7 @@ name: Log Merged Feature to Google Sheets
 
 on:
   pull_request:
-    branches: [development, qa, staging, master]
+    branches: [development, qa, staging, main]
     types: [closed]
 
 permissions:
