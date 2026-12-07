@@ -10,13 +10,14 @@ def main():
     creds = Credentials.from_service_account_info(creds_dict, scopes=scopes)
     client = gspread.authorize(creds)
 
-    sheet = client.open_by_key(os.environ["GSHEET_ID"]).worksheet("Feature Tracker")
+    target_env = os.environ["TARGET_ENV"]
+    sheet = client.open_by_key(os.environ["GSHEET_ID"]).worksheet(target_env)
 
     merged_at = os.environ.get("PR_MERGED_AT") or datetime.now(timezone.utc).isoformat()
     pr_number = os.environ.get("PR_NUMBER", "")
     pr_title = os.environ.get("PR_TITLE", "")
     pr_author = os.environ.get("PR_AUTHOR", "")
-    pr_branch = os.environ.get("PR_BRANCH", "")
+    source_branch = os.environ.get("SOURCE_BRANCH", "")
     pr_url = os.environ.get("PR_URL", "")
     files_created = os.environ.get("FILES_CREATED", "").strip() or "None"
     files_updated = os.environ.get("FILES_UPDATED", "").strip() or "None"
@@ -26,14 +27,14 @@ def main():
         f"#{pr_number}",
         pr_title,
         pr_author,
-        pr_branch,
+        source_branch,
         files_created,
         files_updated,
         pr_url,
     ]
 
     sheet.append_row(row, value_input_option="USER_ENTERED")
-    print(f"Logged PR #{pr_number} to Google Sheets.")
+    print(f"Logged PR #{pr_number} into '{target_env}' tab.")
 
 if __name__ == "__main__":
     main()

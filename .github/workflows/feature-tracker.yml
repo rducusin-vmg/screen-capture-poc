@@ -2,7 +2,7 @@ name: Log Merged Feature to Google Sheets
 
 on:
   pull_request:
-    branches: [main]
+    branches: [development, qa, staging, master]
     types: [closed]
 
 permissions:
@@ -10,15 +10,14 @@ permissions:
 
 jobs:
   log-feature:
-    # Only run if the PR was merged, not closed without merging
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Needed to compare PR base and head commits
+          fetch-depth: 0
 
       - name: Extract added and modified files
         id: diff
@@ -26,7 +25,6 @@ jobs:
           BASE_SHA="${{ github.event.pull_request.base.sha }}"
           HEAD_SHA="${{ github.event.pull_request.head.sha }}"
 
-          # Separate files by newline for clean multi-line cells in Google Sheets
           ADDED=$(git diff --name-only --diff-filter=A "$BASE_SHA" "$HEAD_SHA")
           MODIFIED=$(git diff --name-only --diff-filter=M "$BASE_SHA" "$HEAD_SHA")
 
@@ -40,7 +38,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
@@ -51,11 +49,12 @@ jobs:
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GSHEET_ID: ${{ secrets.GSHEET_ID }}
+          TARGET_ENV: ${{ github.base_ref }}
           PR_MERGED_AT: ${{ github.event.pull_request.merged_at }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          SOURCE_BRANCH: ${{ github.head_ref }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           FILES_CREATED: ${{ steps.diff.outputs.added }}
           FILES_UPDATED: ${{ steps.diff.outputs.modified }}
